@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Word Drop v0.3</title>
+<title>Word Drop v0.4</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#17212b}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}body{display:flex;justify-content:center}
@@ -12,19 +12,19 @@ html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}b
 .hint{font-size:13px;margin:5px 0 8px;opacity:.75}.next,.board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.next{margin-bottom:8px}
 .drop{border:2px solid #315b75;border-radius:12px;background:#fff;box-shadow:0 4px 0 #315b75;min-height:52px;font-size:23px;font-weight:950;color:#17212b;touch-action:manipulation}
 .drop:active{transform:translateY(3px);box-shadow:0 1px 0 #315b75}
-.board{background:#315b75;padding:6px;border-radius:16px;box-shadow:0 8px 22px #0003;touch-action:none}
+.board{position:relative;background:#315b75;padding:6px;border-radius:16px;box-shadow:0 8px 22px #0003;touch-action:none}
 .cell{aspect-ratio:1;border-radius:50%;background:#e9f0f2;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:clamp(17px,5vw,27px);user-select:none}
 .cell.filled{background:#ffd768;box-shadow:inset 0 -4px 0 #d6a72b}.cell.sel{outline:4px solid #ff6845;transform:scale(.9);background:#ffe99e}.cell.new{animation:fall .28s cubic-bezier(.2,.8,.3,1.25)}
 @keyframes fall{from{transform:translateY(-350px) scale(.8)}to{transform:translateY(0) scale(1)}}
 .wordbox{margin:10px 0 7px;background:#fff;border-radius:14px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;min-height:49px}
 .word{font-size:23px;font-weight:950;letter-spacing:2px}.status{font-size:12px;opacity:.72;text-align:right;max-width:52%}.controls{display:flex;gap:7px}
 .controls button{flex:1;border:0;border-radius:12px;padding:12px 7px;font-weight:850;background:#fff;color:#17212b}.controls .submit{background:#ff6845;color:#fff}
-.combo{height:24px;text-align:center;font-weight:950;color:#d84a2c;font-size:18px}.footer{text-align:center;font-size:11px;opacity:.55;margin-top:8px}
+.combo{height:24px;text-align:center;font-weight:950;color:#d84a2c;font-size:18px}.beeHud{display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:12px;font-weight:850}.beeTrack{height:8px;background:#ffffff88;border-radius:999px;overflow:hidden;flex:1;margin-left:8px}.beeFill{height:100%;width:0;background:#17212b;transition:width .25s}.swarm{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;z-index:5}.bee{position:absolute;font-size:20px;animation:buzz .7s ease-in-out infinite alternate}@keyframes buzz{from{transform:translateY(-2px) rotate(-8deg)}to{transform:translateY(2px) rotate(8deg)}}.gameover{position:absolute;inset:0;background:#17212be8;color:white;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-radius:16px;z-index:10;padding:22px}.gameover.show{display:flex}.gameover button{margin-top:12px;border:0;border-radius:12px;padding:12px 18px;font-weight:900;background:white;color:#17212b}.footer{text-align:center;font-size:11px;opacity:.55;margin-top:8px}
 </style></head>
 <body><main class="app">
-<div class="top"><div><div class="brand">WORD DROP</div><div class="sub">v0.3 • gravity combos</div></div><div class="stats">Score: <span id="score">0</span><div class="sub">Best: <span id="best">—</span> • Level <span id="level">1</span></div></div></div>
+<div class="top"><div><div class="brand">WORD DROP</div><div class="sub">v0.4 • bee swarm survival</div></div><div class="stats">Score: <span id="score">0</span><div class="sub">Best: <span id="best">—</span> • Level <span id="level">1</span></div></div></div>
 <div class="hint">Tap a letter to drop it. Then <b>drag across touching letters</b> to build a word.</div>
-<div id="next" class="next"></div><div id="board" class="board"></div><div id="combo" class="combo"></div>
+<div class="beeHud"><span>🐝 Swarm</span><div class="beeTrack"><div id="beeFill" class="beeFill"></div></div></div><div id="next" class="next"></div><div id="board" class="board"><div id="swarm" class="swarm"></div><div id="gameover" class="gameover"><div style="font-size:34px">🐝🐝🐝</div><div style="font-size:24px;font-weight:950">THE SWARM GOT YOU</div><div id="finalScore" style="margin-top:6px"></div><button id="restart">Play Again</button></div></div><div id="combo" class="combo"></div>
 <div class="wordbox"><div id="word" class="word">—</div><div id="status" class="status">Drop your first letter</div></div>
 <div class="controls"><button id="undo">Undo</button><button id="clear">Clear</button><button id="submit" class="submit">Submit</button></div>
 <div class="footer">3+ letters • horizontal, vertical & diagonal • longer words score big</div>
@@ -32,18 +32,47 @@ html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}b
 <script>
 const R=8,C=7,bag='EEEEEEEEEEEEAAAAAAAAAARRRRRRRRIIIIIIIIOOOOOOOOTTTTTTTNNNNNNSSSSSSLLLLCCUUDDPPMMHHGGBBFFYYWKVXZQJ';
 const dict=new Set(`CAT DOG BAT RAT CAR CARD CART STAR START ART TAR RED BED BAD SAD SEA EAT TEA TEAM GAME WORD DROP TOP POT PAN MAN MEN MAP TAP SAP CAP CAN FAN FAR BAR ARE EAR ERA RAN TAN ANT AND SAND LAND HAND HARD READ DEAR DARE RATE TEAR TARE EAST SEAT SAT SET GET GOT HOT HAT HIT SIT SITE TIE DIE PIE LIE LINE FINE MINE NINE ONE TWO TEN NET NOT TON SON SUN RUN FUN BUN BIG DIG FIG RIG BAG TAG RAG DRAG GEAR NEAR HEAR PEAR BEAR DEER TREE FREE THREE HOME SOME COME NAME SAME LAME LATE DATE DATA MATE MATH PATH BATH BALL CALL FALL WALL TALL SMALL BASE PLAY PLAYER COACH BEACH BOARD WALK CITY FOOD LOVE BUNNY PENGUIN APPLE ORANGE GRAPE PEACH PLUM BOOK PAGE STORY MUSIC SONG NOTE ROAD RIDE PARK SHORE WAVE SAND WATER FISH BOAT HOUSE ROOM DOOR FLOOR LIGHT NIGHT DAY TIME YEAR WEEK HAPPY SMILE LAUGH FUNNY FAMILY FRIEND KID KIDS MOM DAD BOY GIRL PET BIRD BLUE GREEN BLACK WHITE GOLD PINK BROWN QUICK SLOW HIGH LOW LONG SHORT GREAT GOOD BEST NEW OLD COOL WARM COLD FIRE RAIN SNOW WIND SUN PLACE SPACE RACE BASEBALL YANKEE YANKEES SUSHI COFFEE ACE ACT ADD AGE AGO AID AIM AIR ALL ANY APE ARM ASH ASK ATE BAD BAR BAY BEE BET BIT BOX BUS BUY CAB CAKE CAMP CASE CASH CHIP CITY CLAP CLAY COAT CODE COIN COLD COOK CORN COW CRAB CROW CUTE DARK DASH DECK DEEP DESK DICE DIRT DISH DOCK DOWN DRAW DREAM DRINK DRUM DUCK DUST EASY EDGE FAST FARM FEET FILL FILM FIND FLAG FLIP FLOW FLY FOX FROG GIFT GOAL GOAT GRASS GRID GROW HAIR HALF HALL HILL HOPE ICE IDEA IRON JAM JAR JET JOB JUMP KING KITE LAKE LAMP LEAF LEFT LEMON LION LIST LOCK LUCK MAIL MILK MOON MOUSE MOVE NEST NOSE OCEAN OPEN PACK PAIR PAPER PEAK PIZZA POOL QUEEN RAINBOW ROCK ROPE ROUND SHIP SHOE SHOP SKY SLEEP SOCK SOFT SPIN SPOON SPORT STICK STONE STOP STORM SWEET SWIM TABLE TACO TENT TIGER TRAIN TRIP TRUCK TURN VEST VINE WATCH WHALE WHEEL WING WISH WOOD ZOO`.split(/\s+/));
-let grid=Array.from({length:R},()=>Array(C).fill('')),next=Array.from({length:C},rand),sel=[],score=0,best='',lastNew=null,drag=false,combo=0,lastClear=0;
+let grid=Array.from({length:R},()=>Array(C).fill('')),next=Array.from({length:C},rand),sel=[],score=0,best='',lastNew=null,drag=false,combo=0,lastClear=0,beeDanger=0,gameOver=false,turns=0;
 const $=id=>document.getElementById(id),board=$('board'),nextEl=$('next'),wordEl=$('word'),status=$('status');
 function rand(){return bag[Math.floor(Math.random()*bag.length)]} function buzz(ms=18){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function render(){nextEl.innerHTML='';next.forEach((x,c)=>{let q=document.createElement('button');q.className='drop';q.textContent=x;q.onclick=()=>drop(c);nextEl.appendChild(q)});
 board.innerHTML='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){let d=document.createElement('div');d.className='cell'+(grid[r][c]?' filled':'')+(sel.some(p=>p.r===r&&p.c===c)?' sel':'')+(lastNew&&lastNew.r===r&&lastNew.c===c?' new':'');d.textContent=grid[r][c];d.dataset.r=r;d.dataset.c=c;board.appendChild(d)}
-wordEl.textContent=sel.length?sel.map(p=>grid[p.r][p.c]).join(''):'—';$('score').textContent=score;$('best').textContent=best||'—';$('level').textContent=1+Math.floor(score/1500)}
-function drop(c){let r=-1;for(let i=R-1;i>=0;i--)if(!grid[i][c]){r=i;break}if(r<0){status.textContent='That column is full';buzz(60);return}grid[r][c]=next[c];next[c]=rand();sel=[];lastNew={r,c};status.textContent=`${grid[r][c]} dropped — build a word`;buzz();render();setTimeout(()=>lastNew=null,320)}
-function add(r,c){if(!grid[r][c])return;let ex=sel.findIndex(p=>p.r===r&&p.c===c);if(ex>=0){if(ex===sel.length-2){sel.pop();render()}return}if(sel.length){let p=sel.at(-1);if(Math.max(Math.abs(p.r-r),Math.abs(p.c-c))>1)return}sel.push({r,c});buzz(8);status.textContent='Keep dragging or submit';render()}
+wordEl.textContent=sel.length?sel.map(p=>grid[p.r][p.c]).join(''):'—';$('score').textContent=score;$('best').textContent=best||'—';$('level').textContent=1+Math.floor(score/1500);renderBees()}
+function drop(c){
+if(gameOver)return;
+let r=-1;for(let i=R-1;i>=0;i--)if(!grid[i][c]){r=i;break}
+if(r<0){status.textContent='That column is full';buzz(60);return}
+grid[r][c]=next[c];next[c]=rand();sel=[];lastNew={r,c};turns++;
+beeDanger=Math.min(100,beeDanger+4+Math.floor(turns/12));
+status.textContent=`${grid[r][c]} dropped — the swarm is getting closer`;
+buzz();render();setTimeout(()=>lastNew=null,320);
+if(beeDanger>=100)endGame();
+}
+function add(r,c){if(gameOver||!grid[r][c])return;let ex=sel.findIndex(p=>p.r===r&&p.c===c);if(ex>=0){if(ex===sel.length-2){sel.pop();render()}return}if(sel.length){let p=sel.at(-1);if(Math.max(Math.abs(p.r-r),Math.abs(p.c-c))>1)return}sel.push({r,c});buzz(8);status.textContent='Keep dragging or submit';render()}
 function cellAt(e){let t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('cell'))add(+t.dataset.r,+t.dataset.c)}
 board.addEventListener('pointerdown',e=>{drag=true;cellAt(e);e.preventDefault()});board.addEventListener('pointermove',e=>{if(drag)cellAt(e)});window.addEventListener('pointerup',()=>drag=false);
 function gravity(){for(let c=0;c<C;c++){let v=[];for(let r=R-1;r>=0;r--)if(grid[r][c])v.push(grid[r][c]);for(let r=R-1,i=0;r>=0;r--,i++)grid[r][c]=v[i]||''}}
+function renderBees(){
+$('beeFill').style.width=beeDanger+'%';
+const swarm=$('swarm');swarm.innerHTML='';
+const boardH=board.clientHeight||400;
+const y=Math.max(4,(beeDanger/100)*(boardH-70));
+swarm.style.height=y+'px';
+const count=8+Math.floor(beeDanger/9);
+for(let i=0;i<count;i++){
+ let b=document.createElement('div');b.className='bee';b.textContent='🐝';
+ b.style.left=(4+Math.random()*90)+'%';b.style.top=(Math.max(0,y-28-Math.random()*28))+'px';
+ b.style.animationDelay=(Math.random()*.7)+'s';swarm.appendChild(b);
+}}
+function endGame(){
+gameOver=true;$('finalScore').textContent=`Final score: ${score}`;
+$('gameover').classList.add('show');status.textContent='Game over — the bees reached the board';
+}
+function restart(){
+grid=Array.from({length:R},()=>Array(C).fill(''));next=Array.from({length:C},rand);sel=[];score=0;best='';lastNew=null;drag=false;combo=0;lastClear=0;beeDanger=0;gameOver=false;turns=0;
+$('gameover').classList.remove('show');$('combo').textContent='';status.textContent='Drop your first letter';render();
+}
 function submit(){let word=sel.map(p=>grid[p.r][p.c]).join('');if(word.length<3){status.textContent='Need at least 3 letters';buzz(60);return}if(!dict.has(word)){status.textContent=`${word} isn't in this dictionary yet`;buzz(60);return}
-let now=Date.now();combo=now-lastClear<7000?combo+1:1;lastClear=now;let lengthBonus=Math.max(1,word.length-2),mult=(1+(combo-1)*.25)*lengthBonus,pts=Math.round(word.length*word.length*10*mult);sel.forEach(p=>grid[p.r][p.c]='');score+=pts;if(word.length>best.length)best=word;gravity();sel=[];buzz(35);$('combo').textContent=combo>1?`🔥 ${combo}× COMBO`:`✨ ${word} +${pts}`;status.textContent=`${word}! +${pts} • gravity shifted the board`;render();setTimeout(()=>$('combo').textContent='',1800)}
-$('submit').onclick=submit;$('clear').onclick=()=>{sel=[];status.textContent='Selection cleared';render()};$('undo').onclick=()=>{sel.pop();render()};render();
+let now=Date.now();combo=now-lastClear<7000?combo+1:1;lastClear=now;let lengthBonus=Math.max(1,word.length-2),mult=(1+(combo-1)*.25)*lengthBonus,pts=Math.round(word.length*word.length*10*mult);sel.forEach(p=>grid[p.r][p.c]='');score+=pts;if(word.length>best.length)best=word;beeDanger=Math.max(0,beeDanger-(word.length*6+combo*2));gravity();sel=[];buzz(35);$('combo').textContent=combo>1?`🔥 ${combo}× COMBO`:`✨ ${word} +${pts}`;status.textContent=`${word}! +${pts} • you pushed the swarm back`;render();setTimeout(()=>$('combo').textContent='',1800)}
+$('restart').onclick=restart;$('submit').onclick=submit;$('clear').onclick=()=>{sel=[];status.textContent='Selection cleared';render()};$('undo').onclick=()=>{sel.pop();render()};render();
 </script></body></html>
