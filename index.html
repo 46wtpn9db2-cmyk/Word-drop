@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Word Drop v0.4.3</title>
+<title>Word Drop v0.4.4</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#17212b}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}body{display:flex;justify-content:center}
 .app{width:min(100vw,520px);padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:27px;font-weight:950}.stats{text-align:right;font-weight:850}.sub{font-size:11px;opacity:.6}
 .hint{font-size:13px;margin:5px 0 8px;opacity:.75}.next,.cellgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.next{margin-bottom:8px}
-.drop{border:2px solid #315b75;border-radius:12px;background:#fff;box-shadow:0 4px 0 #315b75;min-height:52px;font-size:23px;font-weight:950;color:#17212b;touch-action:manipulation}
-.drop:active{transform:translateY(3px);box-shadow:0 1px 0 #315b75}
+.drop{border:2px solid #315b75;border-radius:12px;background:#fff;box-shadow:0 4px 0 #315b75;min-height:56px;font-size:23px;font-weight:950;color:#17212b;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.drop:active,.drop.pressed{transform:translateY(3px);box-shadow:0 1px 0 #315b75;background:#fff7cf}
 .board{position:relative;background:#315b75;padding:6px;border-radius:16px;box-shadow:0 8px 22px #0003;touch-action:none}.cellgrid{position:relative;z-index:2}
 .cell{aspect-ratio:1;border-radius:50%;background:#e9f0f2;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:clamp(17px,5vw,27px);user-select:none}
 .cell.filled{background:#ffd768;box-shadow:inset 0 -4px 0 #d6a72b}.cell.sel{outline:4px solid #ff6845;transform:scale(.9);background:#ffe99e}.cell.new{animation:fall .28s cubic-bezier(.2,.8,.3,1.25)}
@@ -24,7 +24,7 @@ html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}b
 .bee:before{left:-2px;transform:rotate(-25deg)}.bee:after{right:-2px;transform:rotate(25deg)}@keyframes buzz{from{transform:translateY(-2px) rotate(-8deg)}to{transform:translateY(2px) rotate(8deg)}}.gameover{position:absolute;inset:0;background:#17212be8;color:white;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-radius:16px;z-index:10;padding:22px}.gameover.show{display:flex}.gameover button{margin-top:12px;border:0;border-radius:12px;padding:12px 18px;font-weight:900;background:white;color:#17212b}.footer{text-align:center;font-size:11px;opacity:.55;margin-top:8px}
 </style></head>
 <body><main class="app">
-<div class="top"><div><div class="brand">WORD DROP</div><div class="sub">v0.4.3 • real dictionary</div></div><div class="stats">Score: <span id="score">0</span><div class="sub">Best: <span id="best">—</span> • Level <span id="level">1</span></div></div></div>
+<div class="top"><div><div class="brand">WORD DROP</div><div class="sub">v0.4.4 • reliable taps</div></div><div class="stats">Score: <span id="score">0</span><div class="sub">Best: <span id="best">—</span> • Level <span id="level">1</span></div></div></div>
 <div class="hint">Tap a letter to drop it. Then <b>drag across touching letters</b> to build a word.</div>
 <div class="beeHud"><span>🐝 Swarm</span><div class="beeTrack"><div id="beeFill" class="beeFill"></div></div></div><div id="next" class="next"></div><div id="board" class="board"><div id="cellgrid" class="cellgrid"></div><div id="swarm" class="swarm"></div><div id="gameover" class="gameover"><div style="font-size:34px">🐝🐝🐝</div><div style="font-size:24px;font-weight:950">THE SWARM GOT YOU</div><div id="finalScore" style="margin-top:6px"></div><button id="restart">Play Again</button></div></div><div id="combo" class="combo"></div>
 <div class="wordbox"><div id="word" class="word">—</div><div id="status" class="status">Drop your first letter</div></div>
@@ -37,12 +37,35 @@ const dict=new Set(`CAT DOG BAT RAT CAR CARD CART STAR START ART TAR RED BED BAD
 let grid=Array.from({length:R},()=>Array(C).fill('')),next=Array.from({length:C},rand),sel=[],score=0,best='',lastNew=null,drag=false,combo=0,lastClear=0,beeDanger=0,gameOver=false,turns=0;
 const $=id=>document.getElementById(id),board=$('board'),cellgrid=$('cellgrid'),nextEl=$('next'),wordEl=$('word'),status=$('status');
 function rand(){return bag[Math.floor(Math.random()*bag.length)]} function buzz(ms=18){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+let dropTapLock=false;
+nextEl.addEventListener('pointerdown',e=>{
+  const q=e.target.closest('.drop');
+  if(!q)return;
+  e.preventDefault();
+  q.classList.add('pressed');
+});
+nextEl.addEventListener('pointerup',e=>{
+  const q=e.target.closest('.drop');
+  if(!q)return;
+  e.preventDefault();
+  e.stopPropagation();
+  q.classList.remove('pressed');
+  if(dropTapLock||gameOver)return;
+  dropTapLock=true;
+  drop(Number(q.dataset.col));
+  setTimeout(()=>dropTapLock=false,180);
+});
+nextEl.addEventListener('pointercancel',e=>{
+  const q=e.target.closest('.drop'); if(q) q.classList.remove('pressed');
+});
 function render(){
   nextEl.innerHTML='';
   next.forEach((x,c)=>{
     let q=document.createElement('button');
     q.className='drop'; q.type='button'; q.textContent=x;
-    q.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();drop(c)});
+    q.dataset.col=c;
+    q.onclick=null;
     nextEl.appendChild(q);
   });
   cellgrid.innerHTML='';
