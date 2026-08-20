@@ -3,93 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Word Drop Prototype</title>
+<title>Word Drop v0.2</title>
 <style>
-:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f1e8;color:#222}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}body{display:flex;justify-content:center}.app{width:min(100vw,520px);padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:28px;font-weight:900}.score{font-weight:800}.hint{font-size:14px;opacity:.8;margin:6px 0 10px}.taplabel{text-align:center;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.55;margin-bottom:6px}.next,.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.next{margin-bottom:8px}.drop{appearance:none;-webkit-appearance:none;border:2px solid #315b75;border-radius:13px;background:#fff;box-shadow:0 4px 0 #315b75;font-size:24px;font-weight:900;min-height:56px;color:#222;cursor:pointer;touch-action:manipulation}.drop:active,.drop.pressed{transform:translateY(3px);box-shadow:0 1px 0 #315b75;background:#fff7cf}.board{background:#315b75;padding:6px;border-radius:16px;box-shadow:0 8px 22px #0003;touch-action:manipulation}.cell{aspect-ratio:1;border-radius:50%;background:#e9f0f2;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(17px,5vw,28px);user-select:none;-webkit-user-select:none;touch-action:manipulation}.cell.filled{background:#ffd768;box-shadow:inset 0 -4px 0 #d6a72b;cursor:pointer}.cell.sel{outline:4px solid #ff6d4a;transform:scale(.92)}.wordbox{margin:12px 0 7px;background:#fff;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;min-height:52px}.word{font-size:24px;font-weight:900;letter-spacing:2px}.status{font-size:12px;opacity:.75;text-align:right;max-width:48%}.controls{display:flex;gap:8px}.controls button{appearance:none;-webkit-appearance:none;flex:1;border:0;border-radius:12px;padding:13px 8px;font-weight:800;background:#fff;color:#222;touch-action:manipulation}.controls .submit{background:#ff6d4a;color:#fff}.small{font-size:12px;opacity:.65;margin-top:10px;text-align:center;line-height:1.35}
-</style>
-</head>
-<body>
-<main class="app">
-  <div class="top"><div class="brand">WORD DROP</div><div class="score">Score: <span id="score">0</span></div></div>
-  <div id="jscheck" class="hint" style="font-weight:800">⚠️ Game engine not active yet.</div><div class="hint">Tap one of the 7 big letter buttons. That letter will fall into its column.</div>
-  <div class="taplabel">TAP A LETTER TO DROP IT</div>
-  <div id="next" class="next">
-    <button type="button" class="drop" data-col="0" onclick="drop(0);return false;">C</button><button type="button" class="drop" data-col="1" onclick="drop(1);return false;">A</button><button type="button" class="drop" data-col="2" onclick="drop(2);return false;">T</button><button type="button" class="drop" data-col="3" onclick="drop(3);return false;">R</button><button type="button" class="drop" data-col="4" onclick="drop(4);return false;">E</button><button type="button" class="drop" data-col="5" onclick="drop(5);return false;">S</button><button type="button" class="drop" data-col="6" onclick="drop(6);return false;">N</button>
-  </div>
-  <div id="board" class="board"></div>
-  <div class="wordbox"><div id="word" class="word">—</div><div id="status" class="status">Start by dropping a letter</div></div>
-  <div class="controls"><button id="undo" type="button">Undo</button><button id="clear" type="button">Clear</button><button id="submit" class="submit" type="button">Submit Word</button></div>
-  <div class="small">Prototype dictionary is intentionally small. Try: CAT, DOG, BAT, RAT, CAR, CARD, STAR, ART, SEA, EAT, TEAM, GAME, WORD, BEACH, BUNNY, PENGUIN.</div>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#17212b}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:linear-gradient(#dff4ff,#fff3d8)}body{display:flex;justify-content:center}
+.app{width:min(100vw,520px);padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:27px;font-weight:950}.stats{text-align:right;font-weight:850}.sub{font-size:11px;opacity:.6}
+.hint{font-size:13px;margin:5px 0 8px;opacity:.75}.next,.board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.next{margin-bottom:8px}
+.drop{border:2px solid #315b75;border-radius:12px;background:#fff;box-shadow:0 4px 0 #315b75;min-height:52px;font-size:23px;font-weight:950;color:#17212b;touch-action:manipulation}
+.drop:active{transform:translateY(3px);box-shadow:0 1px 0 #315b75}
+.board{background:#315b75;padding:6px;border-radius:16px;box-shadow:0 8px 22px #0003;touch-action:none}
+.cell{aspect-ratio:1;border-radius:50%;background:#e9f0f2;display:flex;align-items:center;justify-content:center;font-weight:950;font-size:clamp(17px,5vw,27px);user-select:none}
+.cell.filled{background:#ffd768;box-shadow:inset 0 -4px 0 #d6a72b}.cell.sel{outline:4px solid #ff6845;transform:scale(.9);background:#ffe99e}.cell.new{animation:fall .28s cubic-bezier(.2,.8,.3,1.25)}
+@keyframes fall{from{transform:translateY(-350px) scale(.8)}to{transform:translateY(0) scale(1)}}
+.wordbox{margin:10px 0 7px;background:#fff;border-radius:14px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;min-height:49px}
+.word{font-size:23px;font-weight:950;letter-spacing:2px}.status{font-size:12px;opacity:.72;text-align:right;max-width:52%}.controls{display:flex;gap:7px}
+.controls button{flex:1;border:0;border-radius:12px;padding:12px 7px;font-weight:850;background:#fff;color:#17212b}.controls .submit{background:#ff6845;color:#fff}
+.combo{height:24px;text-align:center;font-weight:950;color:#d84a2c;font-size:18px}.footer{text-align:center;font-size:11px;opacity:.55;margin-top:8px}
+</style></head>
+<body><main class="app">
+<div class="top"><div><div class="brand">WORD DROP</div><div class="sub">v0.2 • cozy word strategy</div></div><div class="stats">Score: <span id="score">0</span><div class="sub">Best word: <span id="best">—</span></div></div></div>
+<div class="hint">Tap a letter to drop it. Then <b>drag across touching letters</b> to build a word.</div>
+<div id="next" class="next"></div><div id="board" class="board"></div><div id="combo" class="combo"></div>
+<div class="wordbox"><div id="word" class="word">—</div><div id="status" class="status">Drop your first letter</div></div>
+<div class="controls"><button id="undo">Undo</button><button id="clear">Clear</button><button id="submit" class="submit">Submit</button></div>
+<div class="footer">3+ letters • horizontal, vertical & diagonal • longer words score big</div>
 </main>
 <script>
-document.getElementById('jscheck').textContent='✅ Game engine active — tap a letter below.';
-const R=8,C=7;
-const letters='EEEEEEEEEEEEAAAAAAAAAARRRRRRRRIIIIIIIIOOOOOOOOTTTTTTTNNNNNNSSSSSSLLLLCCUUDDPPMMHHGGBBFFYYWKVXZQJ';
-const dict=new Set(('CAT DOG BAT RAT CAR CARD STAR START ART TAR RED BED BAD SAD SEA EAT TEA TEAM GAME WORD DROP TOP POT PAN MAN MEN MAP TAP SAP CAP CAN FAN FAR BAR ARE EAR ERA RAN TAN ANT AND SAND LAND HAND HARD READ DEAR DARE RATE TEAR TARE EAST SEAT SAT SET GET GOT HOT HAT HIT SIT SITE TIE DIE PIE LIE LINE FINE MINE NINE ONE TWO TEN NET NOT TON SON SUN RUN FUN BUN BIG DIG FIG RIG BAG TAG RAG DRAG GEAR NEAR HEAR PEAR BEAR DEER TREE FREE THREE HOME SOME COME NAME SAME LAME LATE DATE DATA MATE MATH PATH BATH BALL CALL FALL WALL TALL SMALL BASE BASEBALL PLAY PLAYER COACH BEACH BOARD WALK CITY FOOD LOVE BUNNY PENGUIN').split(/\s+/));
-let grid=Array.from({length:R},()=>Array(C).fill(''));
-let next=Array.from({length:C},rand), sel=[], score=0;
-function rand(){return letters[Math.floor(Math.random()*letters.length)]}
-const b=document.getElementById('board'),n=document.getElementById('next'),w=document.getElementById('word'),st=document.getElementById('status');
-
-function onTap(el,fn){
-  el.addEventListener('click',e=>{e.preventDefault();fn(e)});
-  el.addEventListener('pointerdown',()=>el.classList.add('pressed'));
-  el.addEventListener('pointerup',()=>el.classList.remove('pressed'));
-  el.addEventListener('pointercancel',()=>el.classList.remove('pressed'));
-}
-function render(){
-  const buttons=[...n.querySelectorAll('.drop')];
-  buttons.forEach((q,c)=>{ q.textContent=next[c]; q.setAttribute('aria-label',`Drop ${next[c]} in column ${c+1}`); });
-  b.innerHTML='';
-  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
-    const d=document.createElement('div');
-    d.className='cell'+(grid[r][c]?' filled':'')+(sel.some(p=>p.r===r&&p.c===c)?' sel':'');
-    d.textContent=grid[r][c];
-    if(grid[r][c]) onTap(d,()=>pick(r,c));
-    b.appendChild(d);
-  }
-  w.textContent=sel.length?sel.map(p=>grid[p.r][p.c]).join(''):'—';
-  document.getElementById('score').textContent=score;
-}
-function drop(c){
-  let r=-1;
-  for(let i=R-1;i>=0;i--) if(!grid[i][c]){r=i;break}
-  if(r<0){st.textContent='That column is full';return}
-  grid[r][c]=next[c]; next[c]=rand(); sel=[];
-  st.textContent=`Dropped into column ${c+1}`;
-  render();
-  if(grid[0].every(Boolean)) st.textContent='Board full — game over!';
-}
-function pick(r,c){
-  if(!grid[r][c])return;
-  const idx=sel.findIndex(p=>p.r===r&&p.c===c);
-  if(idx>=0){sel=sel.slice(0,idx);render();return}
-  if(sel.length){
-    const p=sel[sel.length-1];
-    if(Math.max(Math.abs(p.r-r),Math.abs(p.c-c))>1 || (p.r===r&&p.c===c)) return;
-    if(sel.some(p=>p.r===r&&p.c===c)) return;
-  }
-  sel.push({r,c}); st.textContent='Build a 3+ letter word'; render();
-}
-function gravity(){
-  for(let c=0;c<C;c++){
-    const vals=[]; for(let r=R-1;r>=0;r--) if(grid[r][c]) vals.push(grid[r][c]);
-    for(let r=R-1,i=0;r>=0;r--,i++) grid[r][c]=vals[i]||'';
-  }
-}
-function submit(){
-  const word=sel.map(p=>grid[p.r][p.c]).join('');
-  if(word.length<3){st.textContent='Words need 3+ letters';return}
-  if(!dict.has(word)){st.textContent=`${word} isn’t in the prototype dictionary`;return}
-  const pts=word.length*word.length*10;
-  sel.forEach(p=>grid[p.r][p.c]=''); score+=pts; gravity(); sel=[];
-  st.textContent=`${word}! +${pts}`; render();
-}
-[...n.querySelectorAll('.drop')].forEach(q=>{q.addEventListener('touchstart',()=>q.classList.add('pressed'),{passive:true});q.addEventListener('touchend',()=>q.classList.remove('pressed'),{passive:true});});
-onTap(document.getElementById('submit'),submit);
-onTap(document.getElementById('clear'),()=>{sel=[];st.textContent='Selection cleared';render()});
-onTap(document.getElementById('undo'),()=>{sel.pop();render()});
-render();
-</script>
-</body>
-</html>
+const R=8,C=7,bag='EEEEEEEEEEEEAAAAAAAAAARRRRRRRRIIIIIIIIOOOOOOOOTTTTTTTNNNNNNSSSSSSLLLLCCUUDDPPMMHHGGBBFFYYWKVXZQJ';
+const dict=new Set(`CAT DOG BAT RAT CAR CARD CART STAR START ART TAR RED BED BAD SAD SEA EAT TEA TEAM GAME WORD DROP TOP POT PAN MAN MEN MAP TAP SAP CAP CAN FAN FAR BAR ARE EAR ERA RAN TAN ANT AND SAND LAND HAND HARD READ DEAR DARE RATE TEAR TARE EAST SEAT SAT SET GET GOT HOT HAT HIT SIT SITE TIE DIE PIE LIE LINE FINE MINE NINE ONE TWO TEN NET NOT TON SON SUN RUN FUN BUN BIG DIG FIG RIG BAG TAG RAG DRAG GEAR NEAR HEAR PEAR BEAR DEER TREE FREE THREE HOME SOME COME NAME SAME LAME LATE DATE DATA MATE MATH PATH BATH BALL CALL FALL WALL TALL SMALL BASE PLAY PLAYER COACH BEACH BOARD WALK CITY FOOD LOVE BUNNY PENGUIN APPLE ORANGE GRAPE PEACH PLUM BOOK PAGE STORY MUSIC SONG NOTE ROAD RIDE PARK SHORE WAVE SAND WATER FISH BOAT HOUSE ROOM DOOR FLOOR LIGHT NIGHT DAY TIME YEAR WEEK HAPPY SMILE LAUGH FUNNY FAMILY FRIEND KID KIDS MOM DAD BOY GIRL PET BIRD BLUE GREEN BLACK WHITE GOLD PINK BROWN QUICK SLOW HIGH LOW LONG SHORT GREAT GOOD BEST NEW OLD COOL WARM COLD FIRE RAIN SNOW WIND SUN PLACE SPACE RACE BASEBALL YANKEE YANKEES SUSHI COFFEE`.split(/\s+/));
+let grid=Array.from({length:R},()=>Array(C).fill('')),next=Array.from({length:C},rand),sel=[],score=0,best='',lastNew=null,drag=false,combo=0,lastClear=0;
+const $=id=>document.getElementById(id),board=$('board'),nextEl=$('next'),wordEl=$('word'),status=$('status');
+function rand(){return bag[Math.floor(Math.random()*bag.length)]} function buzz(ms=18){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function render(){nextEl.innerHTML='';next.forEach((x,c)=>{let q=document.createElement('button');q.className='drop';q.textContent=x;q.onclick=()=>drop(c);nextEl.appendChild(q)});
+board.innerHTML='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){let d=document.createElement('div');d.className='cell'+(grid[r][c]?' filled':'')+(sel.some(p=>p.r===r&&p.c===c)?' sel':'')+(lastNew&&lastNew.r===r&&lastNew.c===c?' new':'');d.textContent=grid[r][c];d.dataset.r=r;d.dataset.c=c;board.appendChild(d)}
+wordEl.textContent=sel.length?sel.map(p=>grid[p.r][p.c]).join(''):'—';$('score').textContent=score;$('best').textContent=best||'—'}
+function drop(c){let r=-1;for(let i=R-1;i>=0;i--)if(!grid[i][c]){r=i;break}if(r<0){status.textContent='That column is full';buzz(60);return}grid[r][c]=next[c];next[c]=rand();sel=[];lastNew={r,c};status.textContent=`${grid[r][c]} dropped — build a word`;buzz();render();setTimeout(()=>lastNew=null,320)}
+function add(r,c){if(!grid[r][c])return;let ex=sel.findIndex(p=>p.r===r&&p.c===c);if(ex>=0){if(ex===sel.length-2){sel.pop();render()}return}if(sel.length){let p=sel.at(-1);if(Math.max(Math.abs(p.r-r),Math.abs(p.c-c))>1)return}sel.push({r,c});buzz(8);status.textContent='Keep dragging or submit';render()}
+function cellAt(e){let t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.classList.contains('cell'))add(+t.dataset.r,+t.dataset.c)}
+board.addEventListener('pointerdown',e=>{drag=true;cellAt(e);e.preventDefault()});board.addEventListener('pointermove',e=>{if(drag)cellAt(e)});window.addEventListener('pointerup',()=>drag=false);
+function gravity(){for(let c=0;c<C;c++){let v=[];for(let r=R-1;r>=0;r--)if(grid[r][c])v.push(grid[r][c]);for(let r=R-1,i=0;r>=0;r--,i++)grid[r][c]=v[i]||''}}
+function submit(){let word=sel.map(p=>grid[p.r][p.c]).join('');if(word.length<3){status.textContent='Need at least 3 letters';buzz(60);return}if(!dict.has(word)){status.textContent=`${word} isn't in this dictionary yet`;buzz(60);return}
+let now=Date.now();combo=now-lastClear<7000?combo+1:1;lastClear=now;let mult=1+(combo-1)*.25,pts=Math.round(word.length*word.length*10*mult);sel.forEach(p=>grid[p.r][p.c]='');score+=pts;if(word.length>best.length)best=word;gravity();sel=[];buzz(35);$('combo').textContent=combo>1?`🔥 ${combo}× COMBO`:`✨ ${word} +${pts}`;status.textContent=`${word}! +${pts} points`;render();setTimeout(()=>$('combo').textContent='',1800)}
+$('submit').onclick=submit;$('clear').onclick=()=>{sel=[];status.textContent='Selection cleared';render()};$('undo').onclick=()=>{sel.pop();render()};render();
+</script></body></html>
